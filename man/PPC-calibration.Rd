@@ -133,11 +133,29 @@ plots.}
 used to compute the uncertainty intervals. Defaults to \code{0.95}.}
 
 \item{interval}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
-\code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, pointwise
-uncertainty interval around the calibration curve. Choose \code{"confidence"}
-(default) to answer the question: "Where does the calibration curve of the
-model lie?" or \code{"consistency"} to answer the question: "If the model is
-correctly specified, where would we expect the calibration curve to fall?".}
+\code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, the type of
+pointwise uncertainty interval around the calibration curve:
+\itemize{
+\item \code{"confidence"} (default) answers the question "Where does the
+calibration curve of the model lie?". The band shows the uncertainty of
+the calibration curve of the observed \code{y}. With \code{prep}, the band shows
+the variation of this curve across the posterior draws of \code{prep}. With
+\code{yrep}, the band shows the variation across \code{B} bootstrap samples of the
+observations. Compare the band to the diagonal.
+\item \code{"consistency"} answers the question "If the model is correctly
+specified, where would we expect the calibration curve to fall?". The
+band is computed from the calibration curves of outcomes simulated from
+the model: \code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}.
+The band is near the diagonal. Compare the calibration curve of the
+observed \code{y} to the band. The band includes the Bernoulli variation of
+the outcomes and the posterior uncertainty of the predicted
+probabilities. \code{ppc_loo_calibration()} and
+\code{ppc_loo_calibration_grouped()} resample each column of \code{yrep}
+independently, so their band shows mostly the Bernoulli variation.
+}
+
+The bands are pointwise. The observed curve can be outside a pointwise
+band at some points even if the model is calibrated.}
 
 \item{help_text}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, if \code{TRUE}
@@ -199,8 +217,6 @@ The required inputs are \code{y}, representing binary observations
 \code{ppc_calibration_overlay()} and \code{ppc_calibration_overlay_grouped()} require
 \code{prep}, while \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()} accept either
-\code{prep} or \code{yrep}.
-
 \code{prep} or \code{yrep}.
 
 A document with detailed explanations and examples is available in the

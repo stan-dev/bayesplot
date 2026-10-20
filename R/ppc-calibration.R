@@ -10,12 +10,6 @@
 #'
 #' @template args-y-yrep
 #' @template args-group
-#' @param interval For `ppc_calibration()`, `ppc_calibration_grouped()`,
-#'    `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, the type
-#'    of interval to compute. Options are `"consistency"` (default) for credible
-#'    intervals for the PAV-adjusted calibration curve of posterior predictive
-#'    sample, or `"confidence"` for the credible intervals of the calibration
-#'    curve of the observed binary events.
 #'
 #' @template return-ggplot-or-data
 #'
@@ -30,8 +24,6 @@
 #' `ppc_calibration_overlay()` and `ppc_calibration_overlay_grouped()` require
 #' `prep`, while `ppc_calibration()`, `ppc_calibration_grouped()`,
 #' `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()` accept either
-#' `prep` or `yrep`.  
-#' 
 #' `prep` or `yrep`.
 #'
 #' A document with detailed explanations and examples is available in the
@@ -171,11 +163,27 @@ ppc_calibration_overlay_grouped <- function(
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`. Probability 
 #'   used to compute the uncertainty intervals. Defaults to `0.95`.
 #' @param interval For `ppc_calibration()`, `ppc_calibration_grouped()`,
-#'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, pointwise 
-#'   uncertainty interval around the calibration curve. Choose `"confidence"` 
-#'   (default) to answer the question: "Where does the calibration curve of the
-#'   model lie?" or `"consistency"` to answer the question: "If the model is 
-#'   correctly specified, where would we expect the calibration curve to fall?".
+#'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, the type of
+#'   pointwise uncertainty interval around the calibration curve:
+#'   * `"confidence"` (default) answers the question "Where does the
+#'     calibration curve of the model lie?". The band shows the uncertainty of
+#'     the calibration curve of the observed `y`. With `prep`, the band shows
+#'     the variation of this curve across the posterior draws of `prep`. With
+#'     `yrep`, the band shows the variation across `B` bootstrap samples of the
+#'     observations. Compare the band to the diagonal.
+#'   * `"consistency"` answers the question "If the model is correctly
+#'     specified, where would we expect the calibration curve to fall?". The
+#'     band is computed from the calibration curves of outcomes simulated from
+#'     the model: `Bernoulli(prep)` draws with `prep`, or the rows of `yrep`.
+#'     The band is near the diagonal. Compare the calibration curve of the
+#'     observed `y` to the band. The band includes the Bernoulli variation of
+#'     the outcomes and the posterior uncertainty of the predicted
+#'     probabilities. `ppc_loo_calibration()` and
+#'     `ppc_loo_calibration_grouped()` resample each column of `yrep`
+#'     independently, so their band shows mostly the Bernoulli variation.
+#'
+#'   The bands are pointwise. The observed curve can be outside a pointwise
+#'   band at some points even if the model is calibrated.
 #' @param B For `ppc_calibration()`, `ppc_calibration_grouped()`,
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()` that use 
 #'   `yrep` with `interval = "confidence"`, the number of bootstrap samples. 

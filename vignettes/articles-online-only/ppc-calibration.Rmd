@@ -392,20 +392,20 @@ the `interval` argument (as discussed above).
 
 - **Core data**
   - **`y`**: numeric vector of observed outcomes of length `N`, no `NA`, with
-    values in `[0, 1]` (typically binary `0/1`).
+    binary values `0` or `1`.
   - Exactly one of:
     - **`prep`**: numeric `S x N` matrix of predicted probabilities in `[0, 1]`,
       no `NA`, where `S` refers to the number of posterior draws.
     - **`yrep`**: numeric `S x N` matrix of posterior predictive draws,
-      no `NA` (typically binary draws), where `S` refers to the number of
-      posterior draws.
+      no `NA`, with binary values `0` or `1`, where `S` refers to the number
+      of posterior draws.
   - `ncol(prep)` or `ncol(yrep)` must equal `length(y)`.
 
 - **Interval controls**
   - **`prob`**: a single value strictly between `0` and `1`.
   - **`interval`**: one of `"confidence"` or `"consistency"`.
-  - **`B`**: if `interval = "consistency"`: positive integer indicating number
-    of bootstrap samples.
+  - **`B`**: if `interval = "confidence"` and `yrep` is used: positive integer
+    indicating number of bootstrap samples.
 
 - **Plot controls**
   - **`help_text`**: whether label (e.g., `95%-CI (ptw.)`) is shown.
