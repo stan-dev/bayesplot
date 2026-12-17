@@ -27,7 +27,7 @@ ppc_calibration(
   prep = NULL,
   yrep = NULL,
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   help_text = TRUE,
   B = 200,
   show_mean = TRUE,
@@ -44,7 +44,7 @@ ppc_calibration_grouped(
   prep = NULL,
   group,
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   help_text = TRUE,
   B = 200,
   show_mean = TRUE,
@@ -97,7 +97,7 @@ ppc_calibration_data(
   group = NULL,
   type = c("overlay", "interval"),
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   B = 200
 )
 }
@@ -157,6 +157,10 @@ the outcomes and the posterior uncertainty of the predicted
 probabilities. \code{ppc_loo_calibration()} and
 \code{ppc_loo_calibration_grouped()} resample each column of \code{yrep}
 independently, so their band shows mostly the Bernoulli variation.
+\item \code{"credible"} (only \code{ppc_calibration()} and \code{ppc_calibration_grouped()})
+is an alias of \code{"confidence"} that requires \code{prep}. It gives the same
+credible band as \code{"confidence"}. With \code{yrep}, \code{"credible"} gives an
+error, because the band of \code{yrep} is a bootstrap confidence band.
 }
 
 The bands are pointwise. The observed curve can be outside a pointwise
@@ -165,7 +169,8 @@ band at some points even if the model is calibrated.}
 \item{help_text}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, if \code{TRUE}
 (default) display a label in the plot indicating the interval type as
-\code{CI} (confidence) or \code{CsI} (consistency) with the selected \code{prob}.}
+\code{CI} (confidence or credible) or \code{CsI} (consistency) with the selected
+\code{prob}.}
 
 \item{B}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()} that use

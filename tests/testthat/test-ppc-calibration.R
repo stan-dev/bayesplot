@@ -578,3 +578,42 @@ testthat::test_that(".normalize_lw() works as expected", {
     regexp = "Log-weights must be finite or `-Inf`"
   )
 })
+
+test_that("interval = 'credible' is an alias of 'confidence' for prep", {
+  d_cred <- ppc_calibration_data(calib_y, prep = calib_prep,
+                                 type = "interval", interval = "credible")
+  d_conf <- ppc_calibration_data(calib_y, prep = calib_prep,
+                                 type = "interval", interval = "confidence")
+  expect_equal(d_cred, d_conf)
+
+  # the plot label of 'credible' is the label of 'confidence'
+  labels <- function(p) {
+    unlist(lapply(p$layers, function(l) l$aes_params$label))
+  }
+  p_cred <- ppc_calibration(calib_y, prep = calib_prep, interval = "credible")
+  p_conf <- ppc_calibration(calib_y, prep = calib_prep, interval = "confidence")
+  expect_identical(labels(p_cred), labels(p_conf))
+  expect_true(length(labels(p_cred)) > 0)
+  expect_gg(ppc_calibration_grouped(calib_y, prep = calib_prep,
+                                    group = calib_group, interval = "credible"))
+
+  # 'credible' requires prep
+  expect_error(
+    ppc_calibration(calib_y, yrep = calib_yrep, interval = "credible"),
+    "requires 'prep'"
+  )
+  expect_error(
+    ppc_calibration_grouped(calib_y, yrep = calib_yrep, group = calib_group,
+                            interval = "credible"),
+    "requires 'prep'"
+  )
+  expect_error(
+    ppc_calibration_data(calib_y, yrep = calib_yrep, type = "interval",
+                         interval = "credible"),
+    "requires 'prep'"
+  )
+  # the LOO functions take no prep, so they do not accept 'credible'
+  expect_error(
+    ppc_loo_calibration(calib_y, calib_yrep, calib_lw, interval = "credible")
+  )
+})

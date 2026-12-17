@@ -186,6 +186,10 @@ ppc_calibration_overlay_grouped <- function(
 #'     probabilities. `ppc_loo_calibration()` and
 #'     `ppc_loo_calibration_grouped()` resample each column of `yrep`
 #'     independently, so their band shows mostly the Bernoulli variation.
+#'   * `"credible"` (only `ppc_calibration()` and `ppc_calibration_grouped()`)
+#'     is an alias of `"confidence"` that requires `prep`. It gives the same
+#'     credible band as `"confidence"`. With `yrep`, `"credible"` gives an
+#'     error, because the band of `yrep` is a bootstrap confidence band.
 #'
 #'   The bands are pointwise. The observed curve can be outside a pointwise
 #'   band at some points even if the model is calibrated.
@@ -199,7 +203,8 @@ ppc_calibration_overlay_grouped <- function(
 #' @param help_text For `ppc_calibration()`, `ppc_calibration_grouped()`, 
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, if `TRUE` 
 #'   (default) display a label in the plot indicating the interval type as 
-#'   `CI` (confidence) or `CsI` (consistency) with the selected `prob`.
+#'   `CI` (confidence or credible) or `CsI` (consistency) with the selected
+#'   `prob`.
 #' @param show_qdots For `ppc_calibration()`, `ppc_calibration_grouped()`,
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, if `TRUE` 
 #'   (default) add a quantile dot plot at the bottom of the panel to show the 
@@ -217,7 +222,7 @@ ppc_calibration <- function(
     prep = NULL,
     yrep = NULL,
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     help_text = TRUE,
     B = 200,
     show_mean = TRUE,
@@ -227,7 +232,8 @@ ppc_calibration <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  interval <- rlang::arg_match(interval, values = c("confidence", "consistency"))
+  interval <- rlang::arg_match(interval)
+  interval <- .resolve_calibration_interval(interval, prep)
   .validate_calibration_qdots_args(show_qdots, qdots_quantiles)
 
   data <- ppc_calibration_data(
@@ -296,7 +302,7 @@ ppc_calibration_grouped <- function(
     prep = NULL,
     group,
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     help_text = TRUE,
     B = 200,
     show_mean = TRUE,
@@ -306,7 +312,8 @@ ppc_calibration_grouped <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  interval <- rlang::arg_match(interval, values = c("confidence", "consistency"))
+  interval <- rlang::arg_match(interval)
+  interval <- .resolve_calibration_interval(interval, prep)
   .validate_calibration_qdots_args(show_qdots, qdots_quantiles)
   data <- ppc_calibration_data(
     y = y,
@@ -385,6 +392,7 @@ ppc_loo_calibration <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
+  interval <- rlang::arg_match(interval)
   yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
   ppc_calibration(
     y = y,
@@ -422,6 +430,7 @@ ppc_loo_calibration_grouped <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
+  interval <- rlang::arg_match(interval)
   yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
   ppc_calibration_grouped(
     y = y,
@@ -450,7 +459,7 @@ ppc_calibration_data <- function(
     group = NULL,
     type = c("overlay", "interval"),
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     B = 200) {
   type <- match.arg(type)
   y <- validate_y(y)
@@ -489,6 +498,7 @@ ppc_calibration_data <- function(
     if (is.null(prep) == is.null(yrep)) {
       abort("Specify exactly one of 'prep' or 'yrep'.")
     }
+    interval <- .resolve_calibration_interval(interval, prep)
     if (B < 1 || B != as.integer(B)) {
       abort("'B' must be a positive integer.")
     }
@@ -538,6 +548,20 @@ ppc_calibration_data <- function(
       qdots_quantiles != as.integer(qdots_quantiles)) {
     abort("'qdots_quantiles' must be a positive integer.")
   }
+}
+
+# Map the alias interval = "credible" to "confidence"; the alias requires prep
+.resolve_calibration_interval <- function(interval, prep) {
+  if (!identical(interval, "credible")) {
+    return(interval)
+  }
+  if (is.null(prep)) {
+    abort(paste0(
+      "interval = 'credible' requires 'prep'. With 'yrep', the band is ",
+      "a bootstrap confidence band: use interval = 'confidence'."
+    ))
+  }
+  "confidence"
 }
 
 .calibration_plot_params <- function(data, linewidth, show_qdots, prob, interval,
