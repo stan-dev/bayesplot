@@ -578,3 +578,28 @@ testthat::test_that(".normalize_lw() works as expected", {
     regexp = "Log-weights must be finite or `-Inf`"
   )
 })
+
+test_that("ppc_loo_calibration functions accept prep", {
+  expect_gg(ppc_loo_calibration(calib_y, prep = calib_prep, lw = calib_lw))
+  expect_gg(ppc_loo_calibration_grouped(
+    calib_y, prep = calib_prep, lw = calib_lw, group = calib_group
+  ))
+
+  # with all weight on the first draw, every resampled draw is the first draw
+  lw_first <- matrix(-Inf, nrow(calib_prep), ncol(calib_prep))
+  lw_first[1, ] <- 0
+  prep_first <- matrix(calib_prep[1, ], nrow(calib_prep), ncol(calib_prep),
+                       byrow = TRUE)
+  p_loo <- ppc_loo_calibration(calib_y, prep = calib_prep, lw = lw_first)
+  p_ref <- ppc_calibration(calib_y, prep = prep_first)
+  expect_equal(p_loo$data, p_ref$data)
+
+  expect_error(
+    ppc_loo_calibration(calib_y, calib_yrep, calib_lw, prep = calib_prep),
+    "exactly one of 'prep' or 'yrep'"
+  )
+  expect_error(
+    ppc_loo_calibration(calib_y, lw = calib_lw),
+    "exactly one of 'prep' or 'yrep'"
+  )
+})

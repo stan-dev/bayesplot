@@ -154,15 +154,18 @@ ppc_calibration_overlay_grouped <- function(
 
 #' @rdname PPC-calibration
 #' @param prep For `ppc_calibration()`, `ppc_calibration_grouped()`,
-#'   `ppc_calibration_overlay()`, and `ppc_calibration_overlay_grouped()`,
+#'   `ppc_calibration_overlay()`, `ppc_calibration_overlay_grouped()`,
+#'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`,
 #'   an `S` by `N` matrix of predicted probabilities in `[0, 1]`, where `S` is
 #'   the number of draws and `N` the number of observations (`N = length(y)`).
+#'   For the `_loo` variants, the draws of `prep` are resampled with the LOO
+#'   weights in the same way as the draws of `yrep`.
 #' @param type For `ppc_calibration_data()`, the data structure to compute:
 #'   `"overlay"` for `ppc_calibration_overlay()` or `"interval"` for 
 #'   `ppc_calibration()` and their corresponding _grouped and _loo variants.
 #' @param lw For `ppc_loo_calibration()` and `ppc_loo_calibration_grouped()`,
-#'   a matrix of log weights with the same dimensions as `yrep`. Either
-#'   `psis_object` or `lw` has to be specified.
+#'   a matrix of log weights with the same dimensions as `yrep` or `prep`.
+#'   Either `psis_object` or `lw` has to be specified.
 #' @param psis_object For `ppc_loo_calibration()` and `ppc_loo_calibration_grouped()`,
 #'   an object of class `"psis"` that is created when the `loo()` function calls
 #'   `psis()` internally to do the PSIS procedure. Either `psis_object` or `lw`
@@ -358,7 +361,7 @@ ppc_calibration_grouped <- function(
 #' @export
 ppc_loo_calibration <- function(
     y,
-    yrep,
+    yrep = NULL,
     lw = NULL,
     psis_object = NULL,
     prob = .95,
@@ -368,15 +371,16 @@ ppc_loo_calibration <- function(
     show_mean = TRUE,
     show_qdots = TRUE,
     qdots_quantiles = 100,
+    prep = NULL,
     ...,
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
+  resampled <- .loo_resample_calibration(yrep, prep, lw, psis_object)
   ppc_calibration(
     y = y,
-    yrep = yrep_resampled,
-    prep = NULL,
+    yrep = resampled$yrep,
+    prep = resampled$prep,
     prob = prob,
     interval = interval,
     help_text = help_text,
@@ -394,7 +398,7 @@ ppc_loo_calibration <- function(
 #' @export
 ppc_loo_calibration_grouped <- function(
     y,
-    yrep,
+    yrep = NULL,
     lw = NULL,
     psis_object = NULL,
     group,
@@ -405,15 +409,16 @@ ppc_loo_calibration_grouped <- function(
     show_mean = TRUE,
     show_qdots = TRUE,
     qdots_quantiles = 100,
+    prep = NULL,
     ...,
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
+  resampled <- .loo_resample_calibration(yrep, prep, lw, psis_object)
   ppc_calibration_grouped(
     y = y,
-    yrep = yrep_resampled,
-    prep = NULL,
+    yrep = resampled$yrep,
+    prep = resampled$prep,
     group = group,
     prob = prob,
     interval = interval,
@@ -669,6 +674,18 @@ interval_type) {
     monotone::monotone
   } else {
     function(y) stats::isoreg(y)$yf
+  }
+}
+
+# Resample either yrep or prep with the LOO weights
+.loo_resample_calibration <- function(yrep, prep, lw, psis_object) {
+  if (is.null(prep) == is.null(yrep)) {
+    abort("Specify exactly one of 'prep' or 'yrep'.")
+  }
+  if (!is.null(prep)) {
+    list(yrep = NULL, prep = .loo_resample_data(prep, lw, psis_object))
+  } else {
+    list(yrep = .loo_resample_data(yrep, lw, psis_object), prep = NULL)
   }
 }
 

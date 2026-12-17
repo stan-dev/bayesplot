@@ -57,7 +57,7 @@ ppc_calibration_grouped(
 
 ppc_loo_calibration(
   y,
-  yrep,
+  yrep = NULL,
   lw = NULL,
   psis_object = NULL,
   prob = 0.95,
@@ -67,6 +67,7 @@ ppc_loo_calibration(
   show_mean = TRUE,
   show_qdots = TRUE,
   qdots_quantiles = 100,
+  prep = NULL,
   ...,
   linewidth = 1,
   alpha = 0.1
@@ -74,7 +75,7 @@ ppc_loo_calibration(
 
 ppc_loo_calibration_grouped(
   y,
-  yrep,
+  yrep = NULL,
   lw = NULL,
   psis_object = NULL,
   group,
@@ -85,6 +86,7 @@ ppc_loo_calibration_grouped(
   show_mean = TRUE,
   show_qdots = TRUE,
   qdots_quantiles = 100,
+  prep = NULL,
   ...,
   linewidth = 1,
   alpha = 0.1
@@ -105,9 +107,12 @@ ppc_calibration_data(
 \item{y}{A vector of observations. See \strong{Details}.}
 
 \item{prep}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
-\code{ppc_calibration_overlay()}, and \code{ppc_calibration_overlay_grouped()},
+\code{ppc_calibration_overlay()}, \code{ppc_calibration_overlay_grouped()},
+\code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()},
 an \code{S} by \code{N} matrix of predicted probabilities in \verb{[0, 1]}, where \code{S} is
-the number of draws and \code{N} the number of observations (\code{N = length(y)}).}
+the number of draws and \code{N} the number of observations (\code{N = length(y)}).
+For the \verb{_loo} variants, the draws of \code{prep} are resampled with the LOO
+weights in the same way as the draws of \code{yrep}.}
 
 \item{...}{Currently unused.}
 
@@ -164,8 +169,8 @@ integer indicating the number of dots in the quantile dot plot. Default is
 \code{100}.}
 
 \item{lw}{For \code{ppc_loo_calibration()} and \code{ppc_loo_calibration_grouped()},
-a matrix of log weights with the same dimensions as \code{yrep}. Either
-\code{psis_object} or \code{lw} has to be specified.}
+a matrix of log weights with the same dimensions as \code{yrep} or \code{prep}.
+Either \code{psis_object} or \code{lw} has to be specified.}
 
 \item{psis_object}{For \code{ppc_loo_calibration()} and \code{ppc_loo_calibration_grouped()},
 an object of class \code{"psis"} that is created when the \code{loo()} function calls
