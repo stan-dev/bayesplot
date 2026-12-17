@@ -318,7 +318,7 @@ ppc_loo_pit_data <-
       if (boundary_correction && length(pit) < 2L) {
         abort("At least 2 PIT values are required when 'boundary_correction' is TRUE.")
       }
-      inform("'pit' specified so ignoring 'y','yrep','lw' if specified.")
+      .inform_pit_ignored(y, yrep, lw = lw, psis_object = psis_object)
     } else {
       suggested_package("rstantools")
       y <- validate_y(y)
@@ -364,7 +364,7 @@ ppc_loo_pit_qq <- function(y,
   compare <- match.arg(compare)
   if (!is.null(pit)) {
     pit <- validate_pit(pit)
-    inform("'pit' specified so ignoring 'y','yrep','lw' if specified.")
+    .inform_pit_ignored(y, yrep, lw = lw, psis_object = psis_object)
   } else {
     suggested_package("rstantools")
     y <- validate_y(y)
@@ -892,4 +892,21 @@ ppc_loo_ribbon <-
     lw <- loo::weights.importance_sampling(psis_object)
   }
   lw
+}
+
+# Inform which of the specified arguments are ignored because 'pit' is given
+.inform_pit_ignored <- function(y, yrep, lw = NULL, psis_object = NULL) {
+  ignored <- c(
+    if (!missing(y) && !is.null(y)) "y",
+    if (!missing(yrep) && !is.null(yrep)) "yrep",
+    if (!is.null(lw)) "lw",
+    if (!is.null(psis_object)) "psis_object"
+  )
+  if (length(ignored) > 0) {
+    inform(paste0(
+      "As 'pit' specified; ignoring: ",
+      paste(ignored, collapse = ", "), "."
+    ))
+  }
+  invisible(ignored)
 }
