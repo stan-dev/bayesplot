@@ -138,14 +138,19 @@ pointwise uncertainty interval around the calibration curve:
 \itemize{
 \item \code{"confidence"} (default) answers the question "Where does the
 calibration curve of the model lie?". The band shows the uncertainty of
-the calibration curve of the observed \code{y}. With \code{prep}, the band shows
-the variation of this curve across the posterior draws of \code{prep}. With
-\code{yrep}, the band shows the variation across \code{B} bootstrap samples of the
-observations. Compare the band to the diagonal.
+the calibration curve of the observed \code{y}. With \code{prep}, the band is a
+credible band. It shows the variation of this curve across the
+posterior draws of \code{prep}, with \code{y} fixed. With \code{yrep}, the band is a
+bootstrap confidence band. It shows the variation across \code{B} bootstrap
+samples of the observations. The credible band shows the posterior
+uncertainty of the predicted probabilities. The bootstrap confidence
+band shows the sampling variation of \code{y}. Compare the band to the
+diagonal.
 \item \code{"consistency"} answers the question "If the model is correctly
 specified, where would we expect the calibration curve to fall?". The
-band is computed from the calibration curves of outcomes simulated from
-the model: \code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}.
+band is a posterior predictive band. It comes from the
+calibration curves of outcomes simulated from the model:
+\code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}.
 The band is near the diagonal. Compare the calibration curve of the
 observed \code{y} to the band. The band includes the Bernoulli variation of
 the outcomes and the posterior uncertainty of the predicted
