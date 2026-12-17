@@ -27,7 +27,7 @@ ppc_calibration(
   prep = NULL,
   yrep = NULL,
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   help_text = TRUE,
   B = 200,
   show_mean = TRUE,
@@ -44,7 +44,7 @@ ppc_calibration_grouped(
   prep = NULL,
   group,
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   help_text = TRUE,
   B = 200,
   show_mean = TRUE,
@@ -97,7 +97,7 @@ ppc_calibration_data(
   group = NULL,
   type = c("overlay", "interval"),
   prob = 0.95,
-  interval = c("confidence", "consistency"),
+  interval = c("confidence", "consistency", "credible"),
   B = 200
 )
 }
@@ -133,16 +133,44 @@ plots.}
 used to compute the uncertainty intervals. Defaults to \code{0.95}.}
 
 \item{interval}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
-\code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, pointwise
-uncertainty interval around the calibration curve. Choose \code{"confidence"}
-(default) to answer the question: "Where does the calibration curve of the
-model lie?" or \code{"consistency"} to answer the question: "If the model is
-correctly specified, where would we expect the calibration curve to fall?".}
+\code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, the type of
+pointwise uncertainty interval around the calibration curve:
+\itemize{
+\item \code{"confidence"} (default) answers the question "Where does the
+calibration curve of the model lie?". The band shows the uncertainty of
+the calibration curve of the observed \code{y}. With \code{prep}, the band is a
+credible band. It shows the variation of this curve across the
+posterior draws of \code{prep}, with \code{y} fixed. With \code{yrep}, the band is a
+bootstrap confidence band. It shows the variation across \code{B} bootstrap
+samples of the observations. The credible band shows the posterior
+uncertainty of the predicted probabilities. The bootstrap confidence
+band shows the sampling variation of \code{y}. Compare the band to the
+diagonal.
+\item \code{"consistency"} answers the question "If the model is correctly
+specified, where would we expect the calibration curve to fall?". The
+band is a posterior predictive band. It comes from the
+calibration curves of outcomes simulated from the model:
+\code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}.
+The band is near the diagonal. Compare the calibration curve of the
+observed \code{y} to the band. The band includes the Bernoulli variation of
+the outcomes and the posterior uncertainty of the predicted
+probabilities. \code{ppc_loo_calibration()} and
+\code{ppc_loo_calibration_grouped()} resample each column of \code{yrep}
+independently, so their band shows mostly the Bernoulli variation.
+\item \code{"credible"} (only \code{ppc_calibration()} and \code{ppc_calibration_grouped()})
+is an alias of \code{"confidence"} that requires \code{prep}. It gives the same
+credible band as \code{"confidence"}. With \code{yrep}, \code{"credible"} gives an
+error, because the band of \code{yrep} is a bootstrap confidence band.
+}
+
+The bands are pointwise. The observed curve can be outside a pointwise
+band at some points even if the model is calibrated.}
 
 \item{help_text}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()}, if \code{TRUE}
 (default) display a label in the plot indicating the interval type as
-\code{CI} (confidence) or \code{CsI} (consistency) with the selected \code{prob}.}
+\code{CI} (confidence or credible) or \code{CsI} (consistency) with the selected
+\code{prob}.}
 
 \item{B}{For \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()} that use
@@ -199,8 +227,6 @@ The required inputs are \code{y}, representing binary observations
 \code{ppc_calibration_overlay()} and \code{ppc_calibration_overlay_grouped()} require
 \code{prep}, while \code{ppc_calibration()}, \code{ppc_calibration_grouped()},
 \code{ppc_loo_calibration()}, and \code{ppc_loo_calibration_grouped()} accept either
-\code{prep} or \code{yrep}.
-
 \code{prep} or \code{yrep}.
 
 A document with detailed explanations and examples is available in the
