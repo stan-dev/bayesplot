@@ -1,5 +1,9 @@
 # bayesplot (development version)
 
+* The `bounds` argument of `mcmc_areas()`, `mcmc_areas_ridges()` and
+  `mcmc_dens_chains()` now corrects the density at the bounds, like it already
+  did in `mcmc_dens()`, by @soujasK (#568)
+
 # bayesplot 1.17.0
 
 * Compatibility with posterior v1.8.0 by @jgabry (#565) 

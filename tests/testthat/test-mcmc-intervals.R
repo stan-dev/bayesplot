@@ -29,6 +29,38 @@ test_that("mcmc_areas and ridges accept bounds", {
   expect_gg(mcmc_areas_ridges(arr, pars = "beta[1]", bounds = c(0, Inf)))
 })
 
+test_that("compute_interval_density corrects the density at the bounds", {
+  area <- function(d) sum(d$density) * diff(d$x[1:2])
+
+  set.seed(1)
+  x <- rexp(4000)
+  lower <- compute_interval_density(x, bounds = c(0, Inf))
+  # same as mcmc_dens(), which passes the bounds to ggplot2
+  gg <- ggplot2::ggplot_build(
+    mcmc_dens(matrix(x, dimnames = list(NULL, "x")), bounds = c(0, Inf))
+  )$data[[1]]
+  expect_equal(
+    approx(lower$x, lower$density, xout = c(0.01, 0.5, 2))$y,
+    approx(gg$x, gg$density, xout = c(0.01, 0.5, 2))$y,
+    tolerance = 0.01
+  )
+  expect_equal(area(lower), 1, tolerance = 0.01)
+
+  u <- compute_interval_density(runif(4000), bounds = c(0, 1))
+  expect_equal(area(u), 1, tolerance = 0.01)
+  expect_gt(min(u$density), 0.8)
+})
+
+test_that("compute_interval_density ignores bounds that have no effect", {
+  set.seed(1)
+  x <- rnorm(100)
+  no_bounds <- compute_interval_density(x)
+  expect_equal(compute_interval_density(x, bounds = c(-Inf, Inf)), no_bounds)
+  expect_equal(compute_interval_density(x, bounds = c(-100, 100)), no_bounds)
+  # all draws outside of the bounds
+  expect_equal(compute_interval_density(x, bounds = c(50, Inf)), no_bounds)
+})
+
 test_that("mcmc_areas_ridges returns a ggplot object", {
   expect_gg(mcmc_areas_ridges(arr, pars = "beta[2]", regex_pars = "x\\:"))
   expect_gg(mcmc_areas_ridges(arr1chain, regex_pars = c("beta", "x\\:")))
