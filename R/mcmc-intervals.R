@@ -801,7 +801,9 @@ compute_column_density <- function(df, group_vars, value_var, ...) {
 }
 
 
-# Given a vector of values, compute a density dataframe.
+# Given a vector of values, compute a density dataframe. If `bounds` are given,
+# the density that falls outside of them is reflected back inside, like
+# ggplot2::stat_density() does.
 compute_interval_density <- function(x, interval_width = 1, n_dens = 1024,
                                      bw = NULL, adjust = NULL, kernel = NULL,
                                      bounds = NULL) {
@@ -810,27 +812,39 @@ compute_interval_density <- function(x, interval_width = 1, n_dens = 1024,
   tail_width <- (1 - interval_width) / 2
   qs <- quantile(x, probs = c(tail_width, 1 - tail_width))
   support <- range(qs)
+  reflect_at <- numeric()
   if (!is.null(bounds)) {
-    support[1] <- max(bounds[1], support[1])
-    support[2] <- min(bounds[2], support[2])
-    if (!(support[1] < support[2])) {
-      support <- range(qs)
+    bounded <- c(max(bounds[1], support[1]), min(bounds[2], support[2]))
+    in_bounds <- x >= bounds[1] & x <= bounds[2]
+    # ignore the bounds if there is nothing to estimate inside of them
+    if (bounded[1] < bounded[2] && sum(in_bounds) > 1) {
+      support <- bounded
+      x <- x[in_bounds]
+      reflect_at <- bounds[is.finite(bounds)]
     }
   }
 
-  args <- c(
-    # can't be null
-    list(x = x, from = support[1], to = support[2], n = n_dens),
-    # might be null
-    bw = bw, adjust = adjust, kernel = kernel)
+  density_between <- function(from, to) {
+    args <- c(
+      # can't be null
+      list(x = x, from = from, to = to, n = n_dens),
+      # might be null
+      bw = bw, adjust = adjust, kernel = kernel)
+    do.call(stats::density, args)
+  }
 
-  dens <- do.call(stats::density, args)
+  dens <- density_between(support[1], support[2])
+  y <- dens$y
+  for (b in reflect_at) {
+    # mirror image of the support on the other side of the bound
+    y <- y + rev(density_between(2 * b - support[2], 2 * b - support[1])$y)
+  }
 
   data.frame(
     interval_width = interval_width,
     x = dens$x,
-    density = dens$y,
-    scaled_density =  dens$y / max(dens$y, na.rm = TRUE)
+    density = y,
+    scaled_density = y / max(y, na.rm = TRUE)
   )
 }
 
