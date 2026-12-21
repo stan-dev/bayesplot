@@ -319,10 +319,20 @@ test_that("ppc_loo_intervals/ribbon work when 'intervals' specified", {
   intervals <- t(apply(yrep, 2, quantile, probs = c(0.1, 0.25, 0.5, 0.75, 0.9)))
   expect_gg(ppc_loo_intervals(y, intervals = intervals))
   expect_gg(ppc_loo_ribbon(y, intervals = intervals))
-  expect_message(ppc_loo_ribbon(y, intervals = intervals),
-                 "'intervals' specified so ignoring 'yrep', 'psis_object', 'subset', if specified")
-  expect_message(ppc_loo_intervals(y, yrep, psis_object = psis1, intervals = intervals),
-                 "'intervals' specified so ignoring 'yrep', 'psis_object', 'subset', if specified")
+  msgs <- capture_messages(ppc_loo_intervals(y, intervals = intervals))
+  expect_false(any(grepl("ignoring", msgs)))
+  msgs <- capture_messages(ppc_loo_ribbon(y, intervals = intervals))
+  expect_false(any(grepl("ignoring", msgs)))
+  expect_message(
+    ppc_loo_intervals(y, yrep, psis_object = psis1, intervals = intervals),
+    "As 'intervals' specified; ignoring: yrep, psis_object.",
+    fixed = TRUE
+  )
+  expect_message(
+    ppc_loo_ribbon(y, yrep, intervals = intervals, subset = 1:25),
+    "As 'intervals' specified; ignoring: yrep, subset.",
+    fixed = TRUE
+  )
 })
 
 test_that("ppc_loo_intervals/ribbon work when 'intervals' has 3 columns", {

@@ -576,10 +576,7 @@ ppc_loo_intervals <-
     order_by_median <- match.arg(order) == "median"
     if (!is.null(intervals)) {
       stopifnot(is.matrix(intervals), ncol(intervals) %in% c(3, 5))
-      inform(paste(
-        "'intervals' specified so ignoring",
-        "'yrep', 'psis_object', 'subset', if specified."
-      ))
+      .inform_intervals_ignored(yrep, psis_object, subset)
       if (ncol(intervals) == 3) {
         intervals <- cbind(intervals[, 1], intervals, intervals[, 3])
       }
@@ -667,10 +664,7 @@ ppc_loo_ribbon <-
     y <- validate_y(y)
     if (!is.null(intervals)) {
       stopifnot(is.matrix(intervals), ncol(intervals) %in% c(3, 5))
-      inform(paste(
-        "'intervals' specified so ignoring",
-        "'yrep', 'psis_object', 'subset', if specified."
-      ))
+      .inform_intervals_ignored(yrep, psis_object, subset)
       if (ncol(intervals) == 3) {
         intervals <- cbind(intervals[, 1], intervals, intervals[, 3])
       }
@@ -743,6 +737,22 @@ ppc_loo_ribbon <-
     h = intervals[, 4],
     hh = intervals[, 5]
   )
+}
+
+# Inform which specified arguments are ignored when 'intervals' is given
+.inform_intervals_ignored <- function(yrep, psis_object, subset = NULL) {
+  ignored <- c(
+    if (!missing(yrep) && !is.null(yrep)) "yrep",
+    if (!missing(psis_object) && !is.null(psis_object)) "psis_object",
+    if (!is.null(subset)) "subset"
+  )
+  if (length(ignored) > 0) {
+    inform(paste0(
+      "As 'intervals' specified; ignoring: ",
+      paste(ignored, collapse = ", "), "."
+    ))
+  }
+  invisible(ignored)
 }
 
 # subset a psis_object without breaking it
