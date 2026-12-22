@@ -111,6 +111,107 @@ test_that("ppc_intervals_data does math correctly", {
   expect_equal(d$hh, c(19, 19,  9,  9))
 })
 
+test_that("ppc_intervals_data with intervals equals data from yrep", {
+  q <- t(apply(yrep, 2, quantile, probs = c(0.05, 0.25, 0.5, 0.75, 0.95)))
+  expect_no_message(d_q <- ppc_intervals_data(y, intervals = q))
+  expect_equal(d_q, ppc_intervals_data(y, yrep))
+  expect_equal(
+    ppc_intervals_data(y, x = x, group = grp, intervals = q),
+    ppc_intervals_data(y, yrep, x = x, group = grp)
+  )
+  expect_equal(ppc_ribbon_data(y, intervals = q), ppc_ribbon_data(y, yrep))
+
+  q2 <- t(apply(yrep, 2, quantile, probs = c(0.1, 0.3, 0.5, 0.7, 0.9)))
+  expect_equal(
+    ppc_intervals_data(y, intervals = q2, prob = 0.4, prob_outer = 0.8),
+    ppc_intervals_data(y, yrep, prob = 0.4, prob_outer = 0.8)
+  )
+})
+
+test_that("ppc_intervals_data with intervals informs that yrep is ignored", {
+  q <- t(apply(yrep, 2, quantile, probs = c(0.05, 0.25, 0.5, 0.75, 0.95)))
+  # an invalid yrep shows that yrep is not used
+  expect_message(
+    d_q <- ppc_intervals_data(y, yrep[, 1:3], intervals = q),
+    "ignoring: yrep"
+  )
+  expect_equal(d_q, ppc_intervals_data(y, yrep))
+  expect_no_message(ppc_intervals_data(y, NULL, intervals = q))
+})
+
+test_that("ppc_intervals_data expands intervals with 3 columns", {
+  q <- cbind(-1:-50, 0, 1:50)
+  d_q <- ppc_intervals_data(y, intervals = q)
+  expect_equal(d_q$ll, q[, 1])
+  expect_equal(d_q$l, q[, 1])
+  expect_equal(d_q$m, q[, 2])
+  expect_equal(d_q$h, q[, 3])
+  expect_equal(d_q$hh, q[, 3])
+  expect_type(d_q$ll, "double")
+  expect_equal(unique(d_q$inner_width), 0.9)
+  expect_equal(unique(d_q$outer_width), 0.9)
+})
+
+test_that("ppc_intervals_data with intervals handles ts y and Inf", {
+  y_ts <- ts(y, start = 1950)
+  x_ts <- as.numeric(time(y_ts))
+  q <- t(apply(yrep, 2, quantile, probs = c(0.05, 0.25, 0.5, 0.75, 0.95)))
+  expect_equal(
+    ppc_intervals_data(y_ts, x = x_ts, intervals = q),
+    ppc_intervals_data(y_ts, yrep, x = x_ts)
+  )
+
+  q_inf <- cbind(-Inf, q[, 2:4], Inf)
+  d_inf <- ppc_intervals_data(y, intervals = q_inf, prob_outer = 1)
+  expect_equal(d_inf$ll, rep(-Inf, length(y)))
+  expect_equal(d_inf$hh, rep(Inf, length(y)))
+})
+
+test_that("ppc_intervals_data checks intervals", {
+  q <- cbind(-2, -1, 0, 1, rep(2, length(y)))
+  expect_error(ppc_intervals_data(y, intervals = as.data.frame(q)),
+               "numeric matrix")
+  expect_error(ppc_intervals_data(y, intervals = q > 0), "numeric matrix")
+  expect_error(ppc_intervals_data(y, intervals = q[, 1:4]), "3 or 5 columns")
+  expect_error(ppc_intervals_data(y, intervals = q[-1, ]), "nrow")
+  q_bad <- q
+  q_bad[3, 2] <- 3
+  expect_error(ppc_intervals_data(y, intervals = q_bad), "nondecreasing")
+  q_na <- q
+  q_na[3, ] <- NA
+  expect_error(ppc_intervals_data(y, intervals = q_na), "NAs not allowed")
+  expect_error(ppc_intervals_data(y, intervals = q, prob = 0), "prob > 0")
+  expect_error(ppc_intervals_data(y, intervals = q, prob_outer = 1.01),
+               "prob_outer")
+})
+
+test_that("ppc_intervals and ppc_ribbon plot precomputed intervals", {
+  q <- t(apply(yrep, 2, quantile, probs = c(0.05, 0.25, 0.5, 0.75, 0.95)))
+  expect_no_message(expect_gg(ppc_intervals(y, intervals = q)))
+  expect_no_message(expect_gg(ppc_ribbon(y, intervals = q, y_draw = "both")))
+  expect_no_message(
+    expect_gg(ppc_intervals_grouped(y, x = x, group = grp, intervals = q))
+  )
+  expect_no_message(
+    expect_gg(ppc_ribbon_grouped(y, x = x, group = grp, intervals = q))
+  )
+  expect_message(
+    ppc_ribbon_grouped(y, yrep, x = x, group = grp, intervals = q),
+    "ignoring: yrep"
+  )
+
+  expect_equal(ppc_intervals(y, intervals = q)$data, ppc_intervals(y, yrep)$data)
+  expect_equal(ppc_ribbon(y, intervals = q)$data, ppc_ribbon(y, yrep)$data)
+  expect_equal(
+    ppc_intervals_grouped(y, x = x, group = grp, intervals = q)$data,
+    ppc_intervals_grouped(y, yrep, x = x, group = grp)$data
+  )
+  expect_equal(
+    ppc_ribbon_grouped(y, x = x, group = grp, intervals = q)$data,
+    ppc_ribbon_grouped(y, yrep, x = x, group = grp)$data
+  )
+})
+
 
 
 # Visual tests -----------------------------------------------------------------
