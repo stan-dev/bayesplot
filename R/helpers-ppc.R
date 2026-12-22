@@ -169,7 +169,7 @@ validate_group <- function(group, n_obs) {
 validate_x <- function(x = NULL, y, unique_x = FALSE) {
   if (is.null(x)) {
     if (inherits(y, "ts") && is.null(dim(y))) {
-      x <- stats::time(y)
+      x <- as.numeric(stats::time(y))
     } else {
       x <- seq_along(y)
     }
