@@ -198,6 +198,43 @@ validate_x <- function(x = NULL, y, unique_x = FALSE) {
 }
 
 
+#' Validate precomputed intervals
+#'
+#' Checks that `intervals` is a numeric matrix with one row per observation,
+#' 3 or 5 columns, no NAs, and nondecreasing values in each row.
+#'
+#' @param intervals The user's `intervals` argument.
+#' @param n_obs The number of observations (`length(y)`).
+#' @return Either throws an error or returns a numeric (double) matrix with
+#'   `n_obs` rows and 5 columns. A 3-column matrix (lower, median, upper) is
+#'   expanded so that the inner and outer intervals are the same.
+#' @noRd
+validate_intervals <- function(intervals, n_obs) {
+  if (!is.matrix(intervals) || !is.numeric(intervals)) {
+    abort("'intervals' must be a numeric matrix.")
+  }
+  if (!ncol(intervals) %in% c(3, 5)) {
+    abort("'intervals' must have 3 or 5 columns.")
+  }
+  if (nrow(intervals) != n_obs) {
+    abort("nrow(intervals) must be equal to length(y).")
+  }
+  if (anyNA(intervals)) {
+    abort("NAs not allowed in 'intervals'.")
+  }
+  # na.rm removes the NaN of Inf - Inf
+  if (any(diff(t(intervals)) < 0, na.rm = TRUE)) {
+    abort("The values in each row of 'intervals' must be nondecreasing.")
+  }
+  intervals <- unname(intervals)
+  storage.mode(intervals) <- "double"
+  if (ncol(intervals) == 3) {
+    intervals <- intervals[, c(1, 1, 2, 3, 3), drop = FALSE]
+  }
+  intervals
+}
+
+
 # Internals for grouped plots ---------------------------------------------
 
 #' Modify a call to a `_grouped` function to a call to the ungrouped version

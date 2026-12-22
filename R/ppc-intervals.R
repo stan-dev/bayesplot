@@ -16,6 +16,22 @@
 #'   variable. For example, `x` could be a predictor variable from a
 #'   regression model, a time variable for time-series models, etc. If `x`
 #'   is missing or `NULL` then the observation index is used for the x-axis.
+#' @param intervals Optionally, a matrix of precomputed predictive intervals
+#'   to plot instead of the intervals computed from `yrep`. For example, the
+#'   quantiles can come from the predictive distribution functions of the
+#'   model, which have a smaller Monte Carlo error than the quantiles of the
+#'   draws. If `intervals` is specified, `yrep` can be omitted and is ignored.
+#'   `intervals` must be a numeric matrix with one row per observation and
+#'   five columns in the following order: lower bound of the outer interval,
+#'   lower bound of the inner interval, median, upper bound of the inner
+#'   interval and upper bound of the outer interval. A matrix with three
+#'   columns (lower bound, median, upper bound) is also allowed; then the
+#'   inner and outer intervals are the same. Column names are ignored. NAs
+#'   are not allowed, and the values in each row must be nondecreasing.
+#'   `prob` and `prob_outer` are then used only for the `inner_width` and
+#'   `outer_width` columns of the data from `ppc_intervals_data()`, so they
+#'   should agree with the given intervals. With three columns, both columns
+#'   are `prob_outer`.
 #' @param alpha,size,fatten,linewidth Arguments passed to geoms. For ribbon
 #'   plots `alpha` is passed to [ggplot2::geom_ribbon()] to control the opacity
 #'   of the outer ribbon and `size` is passed to [ggplot2::geom_line()] to
@@ -94,6 +110,15 @@
 #' ppc_dat <- ppc_intervals_data(y, yrep, x = year, prob = 0.5)
 #' ppc_group_dat <- ppc_intervals_data(y, yrep, x = year, group = group, prob = 0.5)
 #'
+#' # precomputed intervals (here the quantiles of the predictive
+#' # distribution N(0, 2^2)), columns in the order of the quantile levels
+#' intervals <- matrix(
+#'   qnorm(c(0.05, 0.25, 0.5, 0.75, 0.95), 0, 2),
+#'   nrow = length(y), ncol = 5, byrow = TRUE
+#' )
+#' ppc_intervals(y, intervals = intervals)
+#' ppc_ribbon(y, intervals = intervals)
+#'
 #' \dontrun{
 #' library("rstanarm")
 #' fit <- stan_glmer(mpg ~ wt + (1|cyl), data = mtcars, refresh = 0)
@@ -132,6 +157,7 @@ ppc_intervals <-
            yrep,
            x = NULL,
            ...,
+           intervals = NULL,
            prob = 0.5,
            prob_outer = 0.9,
            alpha = 0.33,
@@ -152,7 +178,8 @@ ppc_intervals <-
         x = x,
         group = dots$group,
         prob = prob,
-        prob_outer = prob_outer
+        prob_outer = prob_outer,
+        intervals = intervals
       )
 
     ggplot(data) +
@@ -198,6 +225,7 @@ ppc_intervals_grouped <-
            x = NULL,
            group,
            ...,
+           intervals = NULL,
            facet_args = list(),
            prob = 0.5,
            prob_outer = 0.9,
@@ -223,6 +251,7 @@ ppc_ribbon <-
            yrep,
            x = NULL,
            ...,
+           intervals = NULL,
            prob = 0.5,
            prob_outer = 0.9,
            alpha = 0.33,
@@ -243,7 +272,8 @@ ppc_ribbon <-
         x = x,
         group = dots$group,
         prob = prob,
-        prob_outer = prob_outer
+        prob_outer = prob_outer,
+        intervals = intervals
       )
 
     g <- ggplot(data) +
@@ -299,6 +329,7 @@ ppc_ribbon_grouped <-
            x = NULL,
            group,
            ...,
+           intervals = NULL,
            facet_args = list(),
            prob = 0.5,
            prob_outer = 0.9,
@@ -322,16 +353,30 @@ ppc_intervals_data <-
            x = NULL,
            group = NULL,
            ...,
+           intervals = NULL,
            prob = 0.5,
            prob_outer = 0.9) {
     check_ignored_arguments(...)
 
     y <- validate_y(y)
-    yrep <- validate_predictions(yrep, length(y))
     x <- validate_x(x, y)
     if (!is.null(group)) {
       group <- validate_group(group, length(y))
     }
+    if (!is.null(intervals)) {
+      if (!missing(yrep) && !is.null(yrep)) {
+        inform("As 'intervals' specified; ignoring: yrep.")
+      }
+      return(.intervals_data_given(
+        intervals = intervals,
+        y = y,
+        x = x,
+        group = group,
+        prob = prob,
+        prob_outer = prob_outer
+      ))
+    }
+    yrep <- validate_predictions(yrep, length(y))
     .ppd_intervals_data(
       predictions = yrep,
       y = y,
@@ -346,3 +391,39 @@ ppc_intervals_data <-
 #' @rdname PPC-intervals
 #' @export
 ppc_ribbon_data <- ppc_intervals_data
+
+
+# internal ----------------------------------------------------------------
+
+#' Data for interval and ribbon plots from precomputed intervals
+#'
+#' @noRd
+#' @param intervals The user's `intervals` argument.
+#' @param y,x,group Already validated `y`, `x` and `group` (or `NULL`).
+#' @param prob,prob_outer Interval widths, used only for the
+#'   `inner_width` and `outer_width` columns. With a 3-column `intervals`
+#'   matrix, both columns are `prob_outer`.
+#' @return A data frame with the same columns as `.ppd_intervals_data()`.
+.intervals_data_given <- function(intervals, y, x, group, prob, prob_outer) {
+  stopifnot(prob > 0 && prob < 1)
+  stopifnot(prob_outer > 0 && prob_outer <= 1)
+  probs <- sort(c(prob, prob_outer))
+  if (is.matrix(intervals) && ncol(intervals) == 3) {
+    probs[1] <- probs[2]
+  }
+  intervals <- validate_intervals(intervals, length(y))
+
+  d <- tibble::tibble(y_id = seq_along(y), y_obs = as.vector(y))
+  if (!is.null(group)) {
+    d$group <- group
+  }
+  d$x <- x
+  d$outer_width <- probs[2]
+  d$inner_width <- probs[1]
+  d$ll <- intervals[, 1]
+  d$l <- intervals[, 2]
+  d$m <- intervals[, 3]
+  d$h <- intervals[, 4]
+  d$hh <- intervals[, 5]
+  d
+}

@@ -15,6 +15,7 @@ ppc_intervals(
   yrep,
   x = NULL,
   ...,
+  intervals = NULL,
   prob = 0.5,
   prob_outer = 0.9,
   alpha = 0.33,
@@ -29,6 +30,7 @@ ppc_intervals_grouped(
   x = NULL,
   group,
   ...,
+  intervals = NULL,
   facet_args = list(),
   prob = 0.5,
   prob_outer = 0.9,
@@ -43,6 +45,7 @@ ppc_ribbon(
   yrep,
   x = NULL,
   ...,
+  intervals = NULL,
   prob = 0.5,
   prob_outer = 0.9,
   alpha = 0.33,
@@ -56,6 +59,7 @@ ppc_ribbon_grouped(
   x = NULL,
   group,
   ...,
+  intervals = NULL,
   facet_args = list(),
   prob = 0.5,
   prob_outer = 0.9,
@@ -70,6 +74,7 @@ ppc_intervals_data(
   x = NULL,
   group = NULL,
   ...,
+  intervals = NULL,
   prob = 0.5,
   prob_outer = 0.9
 )
@@ -80,6 +85,7 @@ ppc_ribbon_data(
   x = NULL,
   group = NULL,
   ...,
+  intervals = NULL,
   prob = 0.5,
   prob_outer = 0.9
 )
@@ -102,6 +108,23 @@ regression model, a time variable for time-series models, etc. If \code{x}
 is missing or \code{NULL} then the observation index is used for the x-axis.}
 
 \item{...}{Currently unused.}
+
+\item{intervals}{Optionally, a matrix of precomputed predictive intervals
+to plot instead of the intervals computed from \code{yrep}. For example, the
+quantiles can come from the predictive distribution functions of the
+model, which have a smaller Monte Carlo error than the quantiles of the
+draws. If \code{intervals} is specified, \code{yrep} can be omitted and is ignored.
+\code{intervals} must be a numeric matrix with one row per observation and
+five columns in the following order: lower bound of the outer interval,
+lower bound of the inner interval, median, upper bound of the inner
+interval and upper bound of the outer interval. A matrix with three
+columns (lower bound, median, upper bound) is also allowed; then the
+inner and outer intervals are the same. Column names are ignored. NAs
+are not allowed, and the values in each row must be nondecreasing.
+\code{prob} and \code{prob_outer} are then used only for the \code{inner_width} and
+\code{outer_width} columns of the data from \code{ppc_intervals_data()}, so they
+should agree with the given intervals. With three columns, both columns
+are \code{prob_outer}.}
 
 \item{prob, prob_outer}{Values between \code{0} and \code{1} indicating the desired
 probability mass to include in the inner and outer intervals. The defaults
@@ -203,6 +226,15 @@ ppc_ribbon_grouped(y, yrep, x = year, group,
 # get the data frames used to make the ggplots
 ppc_dat <- ppc_intervals_data(y, yrep, x = year, prob = 0.5)
 ppc_group_dat <- ppc_intervals_data(y, yrep, x = year, group = group, prob = 0.5)
+
+# precomputed intervals (here the quantiles of the predictive
+# distribution N(0, 2^2)), columns in the order of the quantile levels
+intervals <- matrix(
+  qnorm(c(0.05, 0.25, 0.5, 0.75, 0.95), 0, 2),
+  nrow = length(y), ncol = 5, byrow = TRUE
+)
+ppc_intervals(y, intervals = intervals)
+ppc_ribbon(y, intervals = intervals)
 
 \dontrun{
 library("rstanarm")
