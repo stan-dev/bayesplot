@@ -51,6 +51,11 @@ test_that("validate_x works", {
 
   names(x) <- letters[1:3]
   expect_identical(validate_x(x, y = 1:3), unname(x))
+
+  y_ts <- ts(1:4, start = 2000)
+  expect_identical(validate_x(y = y_ts), as.numeric(stats::time(y_ts)))
+  y_ts_q <- ts(1:4, start = c(2020, 1), frequency = 4)
+  expect_identical(validate_x(y = y_ts_q), as.numeric(stats::time(y_ts_q)))
 })
 test_that("validate_x throws errors", {
   expect_error(validate_x(factor(1:3), y = 1:3), "numeric")

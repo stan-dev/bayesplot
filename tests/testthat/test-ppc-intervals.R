@@ -111,6 +111,22 @@ test_that("ppc_intervals_data does math correctly", {
   expect_equal(d$hh, c(19, 19,  9,  9))
 })
 
+test_that("ppc_intervals and ppc_ribbon work with ts objects when x is NULL", {
+  y_ts <- ts(rnorm(20), start = 2000)
+  yrep_ts <- matrix(rnorm(200), 10, 20)
+
+  expect_gg(ppc_intervals(y_ts, yrep_ts))
+  expect_gg(ppc_ribbon(y_ts, yrep_ts))
+
+  d_ts <- ppc_intervals_data(y_ts, yrep_ts)
+  expect_equal(d_ts$x, as.numeric(stats::time(y_ts)))
+
+  y_ts_q <- ts(rnorm(12), start = c(2020, 1), frequency = 4)
+  yrep_ts_q <- matrix(rnorm(120), 10, 12)
+  d_ts_q <- ppc_intervals_data(y_ts_q, yrep_ts_q)
+  expect_equal(d_ts_q$x, as.numeric(stats::time(y_ts_q)))
+})
+
 
 
 # Visual tests -----------------------------------------------------------------
