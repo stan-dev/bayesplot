@@ -10,12 +10,6 @@
 #'
 #' @template args-y-yrep
 #' @template args-group
-#' @param interval For `ppc_calibration()`, `ppc_calibration_grouped()`,
-#'    `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, the type
-#'    of interval to compute. Options are `"consistency"` (default) for credible
-#'    intervals for the PAV-adjusted calibration curve of posterior predictive
-#'    sample, or `"confidence"` for the credible intervals of the calibration
-#'    curve of the observed binary events.
 #'
 #' @template return-ggplot-or-data
 #'
@@ -30,8 +24,6 @@
 #' `ppc_calibration_overlay()` and `ppc_calibration_overlay_grouped()` require
 #' `prep`, while `ppc_calibration()`, `ppc_calibration_grouped()`,
 #' `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()` accept either
-#' `prep` or `yrep`.  
-#' 
 #' `prep` or `yrep`.
 #'
 #' A document with detailed explanations and examples is available in the
@@ -171,11 +163,39 @@ ppc_calibration_overlay_grouped <- function(
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`. Probability 
 #'   used to compute the uncertainty intervals. Defaults to `0.95`.
 #' @param interval For `ppc_calibration()`, `ppc_calibration_grouped()`,
-#'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, pointwise 
-#'   uncertainty interval around the calibration curve. Choose `"confidence"` 
-#'   (default) to answer the question: "Where does the calibration curve of the
-#'   model lie?" or `"consistency"` to answer the question: "If the model is 
-#'   correctly specified, where would we expect the calibration curve to fall?".
+#'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, the type of
+#'   pointwise uncertainty interval around the calibration curve:
+#'   * `"confidence"` (default) answers the question "Where does the
+#'     calibration curve of the model lie?". The band shows the uncertainty of
+#'     the calibration curve of the observed `y`. With `prep`, the band is a
+#'     credible band. It shows the variation of this curve across the
+#'     posterior draws of `prep`, with `y` fixed. The curve of each draw is
+#'     evaluated at the posterior means of `prep`, with linear interpolation,
+#'     and is constant outside the range of the draw. With `yrep`, the band is a
+#'     bootstrap confidence band. It shows the variation across `B` bootstrap
+#'     samples of the observations. The credible band shows the posterior
+#'     uncertainty of the predicted probabilities. The bootstrap confidence
+#'     band shows the sampling variation of `y`. Compare the band to the
+#'     diagonal.
+#'   * `"consistency"` answers the question "If the model is correctly
+#'     specified, where would we expect the calibration curve to fall?". The
+#'     band is a posterior predictive band. It comes from the
+#'     calibration curves of outcomes simulated from the model:
+#'     `Bernoulli(prep)` draws with `prep`, or the rows of `yrep`. With
+#'     `prep`, these curves are also evaluated at the posterior means of `prep`.
+#'     The band is near the diagonal. Compare the calibration curve of the
+#'     observed `y` to the band. The band includes the Bernoulli variation of
+#'     the outcomes and the posterior uncertainty of the predicted
+#'     probabilities. `ppc_loo_calibration()` and
+#'     `ppc_loo_calibration_grouped()` resample each column of `yrep`
+#'     independently, so their band shows mostly the Bernoulli variation.
+#'   * `"credible"` (only `ppc_calibration()` and `ppc_calibration_grouped()`)
+#'     is an alias of `"confidence"` that requires `prep`. It gives the same
+#'     credible band as `"confidence"`. With `yrep`, `"credible"` gives an
+#'     error, because the band of `yrep` is a bootstrap confidence band.
+#'
+#'   The bands are pointwise. The observed curve can be outside a pointwise
+#'   band at some points even if the model is calibrated.
 #' @param B For `ppc_calibration()`, `ppc_calibration_grouped()`,
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()` that use 
 #'   `yrep` with `interval = "confidence"`, the number of bootstrap samples. 
@@ -186,7 +206,8 @@ ppc_calibration_overlay_grouped <- function(
 #' @param help_text For `ppc_calibration()`, `ppc_calibration_grouped()`, 
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, if `TRUE` 
 #'   (default) display a label in the plot indicating the interval type as 
-#'   `CI` (confidence) or `CsI` (consistency) with the selected `prob`.
+#'   `CI` (confidence or credible) or `CsI` (consistency) with the selected
+#'   `prob`.
 #' @param show_qdots For `ppc_calibration()`, `ppc_calibration_grouped()`,
 #'   `ppc_loo_calibration()`, and `ppc_loo_calibration_grouped()`, if `TRUE` 
 #'   (default) add a quantile dot plot at the bottom of the panel to show the 
@@ -204,7 +225,7 @@ ppc_calibration <- function(
     prep = NULL,
     yrep = NULL,
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     help_text = TRUE,
     B = 200,
     show_mean = TRUE,
@@ -214,7 +235,8 @@ ppc_calibration <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  interval <- rlang::arg_match(interval, values = c("confidence", "consistency"))
+  interval <- rlang::arg_match(interval)
+  interval <- .resolve_calibration_interval(interval, prep)
   .validate_calibration_qdots_args(show_qdots, qdots_quantiles)
 
   data <- ppc_calibration_data(
@@ -283,7 +305,7 @@ ppc_calibration_grouped <- function(
     prep = NULL,
     group,
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     help_text = TRUE,
     B = 200,
     show_mean = TRUE,
@@ -293,7 +315,8 @@ ppc_calibration_grouped <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
-  interval <- rlang::arg_match(interval, values = c("confidence", "consistency"))
+  interval <- rlang::arg_match(interval)
+  interval <- .resolve_calibration_interval(interval, prep)
   .validate_calibration_qdots_args(show_qdots, qdots_quantiles)
   data <- ppc_calibration_data(
     y = y,
@@ -372,6 +395,7 @@ ppc_loo_calibration <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
+  interval <- rlang::arg_match(interval)
   yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
   ppc_calibration(
     y = y,
@@ -409,6 +433,7 @@ ppc_loo_calibration_grouped <- function(
     linewidth = 1,
     alpha = 0.1) {
   check_ignored_arguments(...)
+  interval <- rlang::arg_match(interval)
   yrep_resampled <- .loo_resample_data(yrep, lw, psis_object)
   ppc_calibration_grouped(
     y = y,
@@ -437,7 +462,7 @@ ppc_calibration_data <- function(
     group = NULL,
     type = c("overlay", "interval"),
     prob = .95,
-    interval = c("confidence", "consistency"),
+    interval = c("confidence", "consistency", "credible"),
     B = 200) {
   type <- match.arg(type)
   y <- validate_y(y)
@@ -476,6 +501,7 @@ ppc_calibration_data <- function(
     if (is.null(prep) == is.null(yrep)) {
       abort("Specify exactly one of 'prep' or 'yrep'.")
     }
+    interval <- .resolve_calibration_interval(interval, prep)
     if (B < 1 || B != as.integer(B)) {
       abort("'B' must be a positive integer.")
     }
@@ -525,6 +551,20 @@ ppc_calibration_data <- function(
       qdots_quantiles != as.integer(qdots_quantiles)) {
     abort("'qdots_quantiles' must be a positive integer.")
   }
+}
+
+# Map the alias interval = "credible" to "confidence"; the alias requires prep
+.resolve_calibration_interval <- function(interval, prep) {
+  if (!identical(interval, "credible")) {
+    return(interval)
+  }
+  if (is.null(prep)) {
+    abort(paste0(
+      "interval = 'credible' requires 'prep'. With 'yrep', the band is ",
+      "a bootstrap confidence band: use interval = 'confidence'."
+    ))
+  }
+  "confidence"
 }
 
 .calibration_plot_params <- function(data, linewidth, show_qdots, prob, interval,
@@ -595,11 +635,23 @@ interval_type) {
   ))
 }
 
+# PAV-adjusted calibration curve of `y` against `p`, interpolated at `xout`
+.calibration_curve_at <- function(y, p, xout, monotone) {
+  # with ties in `p` sorted by decreasing `y`, PAV gives them equal values
+  ord <- order(p, -y)
+  cep <- monotone(y[ord])
+  if (length(cep) == 1) {
+    return(rep(cep, length(xout)))
+  }
+  stats::approx(p[ord], cep, xout = xout, rule = 2, ties = "ordered")$y
+}
+
 .calibration_interval_data_from_prep <- function(y, prep, interval, probs, monotone) {
   S <- nrow(prep)
   n <- ncol(prep)
+  # common x values for the curves of the draws
+  value <- sort(colMeans(prep))
   m_obs <- matrix(NA_real_, nrow = S, ncol = n)
-  p_ord <- matrix(NA_real_, nrow = S, ncol = n)
   m_rep <- if (identical(interval, "consistency")) {
     matrix(NA_real_, nrow = S, ncol = n)
   } else {
@@ -607,14 +659,11 @@ interval_type) {
   }
 
   for (s in seq_len(S)) {
-    ord <- order(prep[s, ])
-    p_s <- prep[s, ord]
-    y_s <- y[ord]
-    m_obs[s, ] <- monotone(y_s)
-    p_ord[s, ] <- p_s
+    p_s <- prep[s, ]
+    m_obs[s, ] <- .calibration_curve_at(y, p_s, value, monotone)
     if (identical(interval, "consistency")) {
       y_tilde <- stats::rbinom(n, size = 1, prob = p_s)
-      m_rep[s, ] <- monotone(y_tilde)
+      m_rep[s, ] <- .calibration_curve_at(y_tilde, p_s, value, monotone)
     }
   }
 
@@ -622,7 +671,7 @@ interval_type) {
   ci <- .calibration_col_quantiles(band_source, probs)
   data.frame(
     y_id = seq_len(n),
-    value = colMeans(p_ord),
+    value = value,
     cep = colMeans(m_obs),
     lb = ci[, 1],
     ub = ci[, 2]

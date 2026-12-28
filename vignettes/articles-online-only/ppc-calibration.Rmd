@@ -157,26 +157,31 @@ The default setting `interval = "confidence"` answers the question: *Where does
 the calibration curve of our model lie?*. It reflects the uncertainty in the CEP
 induced by variation across posterior draws.
 
-If posterior probability draws are provided via `prep`, the confidence band is 
-constructed as follows:
+If posterior probability draws are provided via `prep`, the band is a credible
+band. It is constructed as follows:
 
 1. For each posterior draw $s$, sort observations $y_i$ by posterior predictions
    $p_i^{(s)}$.
 2. Estimate for each posterior draw a CEP curve.
-3. Take pointwise quantiles of the draw-specific CEP values across all $S$
+3. Evaluate each curve at the posterior mean predictions
+   $\bar{p}_i = \frac{1}{S} \sum_{s=1}^S p_i^{(s)}$, with linear interpolation
+   between the predictions of the draw. The curve is constant outside the range
+   of these predictions.
+4. Take pointwise quantiles of the draw-specific CEP values across all $S$
    draws (e.g., 2.5% and 97.5% for `prob = 0.95`) to form the ribbon.
 
 The central step curve is the pointwise posterior mean of the draw-specific
 curves.
 
 In the `ppc_calibration()` plot, this interval type is labeled `95%-CI (ptw.)`,
-indicating a pointwise confidence interval for the CEP curve whose bounds are
+indicating a pointwise credible interval for the CEP curve whose bounds are
 the 2.5% and 97.5% quantiles of the draw-specific CEP curves. The probability
-can be adjusted with the `prob` argument.
+can be adjusted with the `prob` argument. With `prep`, `interval = "credible"`
+gives the same band as `interval = "confidence"`.
 
-If posterior predictions are provided via `yrep`, the confidence band is
-constructed by bootstrapping the observed data and re-estimating the CEP curve
-for each bootstrap sample.
+If posterior predictions are provided via `yrep`, the band is a bootstrap
+confidence band. It is constructed by bootstrapping the observed data and
+re-estimating the CEP curve for each bootstrap sample.
 
 #### Posterior predictive consistency (`interval = "consistency"`)
 
@@ -188,7 +193,9 @@ The band is constructed as follows:
    simulate replicated outcomes
    $\tilde{y}_i^{(s)} \sim \mathrm{Bernoulli}(p_i^{(s)})$.
 2. Estimate for each replicated outcome a CEP curve.
-3. Take pointwise quantiles of the CEP values across all $S$ draws to
+3. Evaluate each curve at the posterior mean predictions $\bar{p}_i$, as
+   above.
+4. Take pointwise quantiles of the CEP values across all $S$ draws to
    form the ribbon.
 
 The central curve is still estimated from the *observed* outcomes. If the
@@ -202,7 +209,7 @@ the 2.5% and 97.5% quantiles of the draw-specific CEP curves. The probability
 can be adjusted with the `prob` argument.
 
 The following figure shows for the toy example the calibration curve with both 
-types of intervals. The confidence band (left) reflects the uncertainty in the 
+types of intervals. The credible band (left) reflects the uncertainty in the
 CEP curve based on posterior variability and the consistency band (right) 
 reflects where the calibration curve is expected to lie if the model is 
 calibrated.
@@ -210,7 +217,7 @@ calibrated.
 ```{r toy-plot4, fig.width=7, fig.height=3, fig.asp=NULL, out.width="80%", fig.align="center", echo=FALSE}
 p1 <- ppc_calibration(y = df_toy_draws$y, prep = df_toy_draws$p, 
   show_qdots = FALSE) +
-  labs(title = "Confidence band")
+  labs(title = "Credible band")
 p2 <- ppc_calibration(y = df_toy_draws$y, prep = df_toy_draws$p, 
   interval = "consistency", show_qdots = FALSE) +
   labs(title = "Consistency band")
@@ -336,8 +343,8 @@ A short description of the columns is provided in the following table:
 |---|------|
 | `group` | Group label; if `group = NULL`, all observations belong to one group. (factor or double) |
 | `y_id` | Observation index ($i = 1, \ldots, n_z$ within group $z$). (integer) |
-| `value` | Sorted predicted probabilities $p_i^{(s)}$. (double) |
-| `cep` | Conditional event probability $cep_i^{(s)}$. (double) |
+| `value` | Sorted predicted probabilities: $p_i^{(s)}$ for `type = 'overlay'`, the means over the draws $\bar{p}_i$ of `prep` or `yrep` for `type = 'interval'`. (double) |
+| `cep` | Conditional event probability: $cep_i^{(s)}$ for `type = 'overlay'`, for `type = 'interval'` the value at $\bar{p}_i$ of the mean curve of the draws (`prep`) or of the curve of the observed $y$ (`yrep`). (double) |
 | `rep_id` | `type = 'overlay'`: Posterior draw index ($s = 1, \ldots, S$). (integer) |
 | `lb` | `type = 'interval'`: Lower bound of the uncertainty interval. (double) |
 | `ub` | `type = 'interval'`: Upper bound of the uncertainty interval. (double) |
@@ -392,20 +399,21 @@ the `interval` argument (as discussed above).
 
 - **Core data**
   - **`y`**: numeric vector of observed outcomes of length `N`, no `NA`, with
-    values in `[0, 1]` (typically binary `0/1`).
+    binary values `0` or `1`.
   - Exactly one of:
     - **`prep`**: numeric `S x N` matrix of predicted probabilities in `[0, 1]`,
       no `NA`, where `S` refers to the number of posterior draws.
     - **`yrep`**: numeric `S x N` matrix of posterior predictive draws,
-      no `NA` (typically binary draws), where `S` refers to the number of
-      posterior draws.
+      no `NA`, with binary values `0` or `1`, where `S` refers to the number
+      of posterior draws.
   - `ncol(prep)` or `ncol(yrep)` must equal `length(y)`.
 
 - **Interval controls**
   - **`prob`**: a single value strictly between `0` and `1`.
-  - **`interval`**: one of `"confidence"` or `"consistency"`.
-  - **`B`**: if `interval = "consistency"`: positive integer indicating number
-    of bootstrap samples.
+  - **`interval`**: one of `"confidence"`, `"consistency"` or `"credible"`
+    (an alias of `"confidence"` that requires `prep`).
+  - **`B`**: if `interval = "confidence"` and `yrep` is used: positive integer
+    indicating number of bootstrap samples.
 
 - **Plot controls**
   - **`help_text`**: whether label (e.g., `95%-CI (ptw.)`) is shown.

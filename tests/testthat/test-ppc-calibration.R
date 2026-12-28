@@ -43,15 +43,19 @@ test_that("overlay, grouped: values are sorted correctly", {
 })
 
 test_that("calibration interval helper matches prep confidence algorithm", {
-  y <- c(0, 1, 0, 1)
+  # both draws order the observations as 1, 3, 2, 4 and have the PAV values
+  # 0, 0.5, 0.5, 1 at their own probabilities
+  y <- c(0, 0, 1, 1)
   prep <- rbind(
-    c(0.1, 0.8, 0.2, 0.9),
-    c(0.3, 0.7, 0.4, 0.6)
+    c(0.1, 0.3, 0.2, 0.4),
+    c(0.3, 0.7, 0.5, 0.9)
   )
 
-  m1 <- stats::isoreg(y[order(prep[1, ])])$yf
-  m2 <- stats::isoreg(y[order(prep[2, ])])$yf
-  m <- rbind(m1, m2)
+  # the curves of the draws at the posterior mean probabilities
+  m <- rbind(
+    c(0.5, 0.75, 1, 1),
+    c(0, 0.125, 0.5, 0.5)
+  )
 
   d <- bayesplot:::ppc_calibration_data(
     y = y,
@@ -61,6 +65,7 @@ test_that("calibration interval helper matches prep confidence algorithm", {
     interval = "confidence"
   )
 
+  expect_equal(d$value, c(0.2, 0.35, 0.5, 0.65))
   expect_equal(d$cep, colMeans(m))
   expect_equal(
     d$lb,
@@ -159,7 +164,7 @@ n_draws <- 1000
 p_true <- runif(n_obs)
 calib_y <- rbinom(n_obs, 1, p_true)
 calib_prep <- matrix(
-  pmin(1, pmax(0, p_true + rnorm(n_obs * n_draws, 0, .1))), 
+  pmin(1, pmax(0, rep(p_true, each = n_draws) + rnorm(n_obs * n_draws, 0, .1))),
   nrow = n_draws, ncol = n_obs
 )
 calib_yrep <- t(apply(calib_prep, 1, rbinom, n = n_obs, size = 1))
@@ -330,12 +335,12 @@ test_that("ppc_calibration_overlay renders correctly", {
   testthat::skip_if_not_installed("vdiffr")
   skip_on_r_oldrel()
 
-  p_base <- ppc_calibration_overlay(calib_y, calib_prep)
+  p_base <- ppc_calibration_overlay(calib_y, calib_prep[1:50, ])
   vdiffr::expect_doppelganger("ppc_calibration_overlay (default)", p_base)
 
   p_custom <- ppc_calibration_overlay(
     calib_y,
-    calib_prep,
+    calib_prep[1:50, ],
     linewidth = 0.5,
     alpha = 0.3
   )
@@ -347,12 +352,12 @@ test_that("ppc_calibration_overlay_grouped renders correctly", {
   testthat::skip_if_not_installed("vdiffr")
   skip_on_r_oldrel()
 
-  p_base <- ppc_calibration_overlay_grouped(calib_y, calib_prep, calib_group)
+  p_base <- ppc_calibration_overlay_grouped(calib_y, calib_prep[1:50, ], calib_group)
   vdiffr::expect_doppelganger("ppc_calibration_overlay_grouped (default)", p_base)
 
   p_custom <- ppc_calibration_overlay_grouped(
     calib_y,
-    calib_prep,
+    calib_prep[1:50, ],
     calib_group,
     linewidth = 0.5,
     alpha = 0.3
@@ -577,4 +582,67 @@ testthat::test_that(".normalize_lw() works as expected", {
     .normalize_lw(lw),
     regexp = "Log-weights must be finite or `-Inf`"
   )
+})
+
+test_that("interval = 'credible' is an alias of 'confidence' for prep", {
+  d_cred <- ppc_calibration_data(calib_y, prep = calib_prep,
+                                 type = "interval", interval = "credible")
+  d_conf <- ppc_calibration_data(calib_y, prep = calib_prep,
+                                 type = "interval", interval = "confidence")
+  expect_equal(d_cred, d_conf)
+
+  # the plot label of 'credible' is the label of 'confidence'
+  labels <- function(p) {
+    unlist(lapply(p$layers, function(l) l$aes_params$label))
+  }
+  p_cred <- ppc_calibration(calib_y, prep = calib_prep, interval = "credible")
+  p_conf <- ppc_calibration(calib_y, prep = calib_prep, interval = "confidence")
+  expect_identical(labels(p_cred), labels(p_conf))
+  expect_true(length(labels(p_cred)) > 0)
+  expect_gg(ppc_calibration_grouped(calib_y, prep = calib_prep,
+                                    group = calib_group, interval = "credible"))
+
+  # 'credible' requires prep
+  expect_error(
+    ppc_calibration(calib_y, yrep = calib_yrep, interval = "credible"),
+    "requires 'prep'"
+  )
+  expect_error(
+    ppc_calibration_grouped(calib_y, yrep = calib_yrep, group = calib_group,
+                            interval = "credible"),
+    "requires 'prep'"
+  )
+  expect_error(
+    ppc_calibration_data(calib_y, yrep = calib_yrep, type = "interval",
+                         interval = "credible"),
+    "requires 'prep'"
+  )
+  # the LOO functions take no prep, so they do not accept 'credible'
+  expect_error(
+    ppc_loo_calibration(calib_y, calib_yrep, calib_lw, interval = "credible")
+  )
+})
+
+test_that("prep consistency band is evaluated at the mean probabilities", {
+  # probabilities 0 and 1 make the simulated outcomes deterministic
+  y <- c(0, 1, 0, 1)
+  prep <- rbind(c(0, 0, 1, 1), c(0, 1, 1, 1))
+  d <- ppc_calibration_data(
+    y = y,
+    prep = prep,
+    type = "interval",
+    interval = "consistency"
+  )
+  expect_equal(d$value, c(0, 0.5, 1, 1))
+  expect_equal(d$lb, d$value)
+  expect_equal(d$ub, d$value)
+})
+
+test_that("tied probabilities in prep get equal calibration values", {
+  cep <- function(y, p) {
+    ppc_calibration_data(y, prep = rbind(p, p), type = "interval")$cep
+  }
+  expect_equal(cep(c(0, 1, 0, 1), c(0.2, 0.2, 0.8, 0.8)), rep(0.5, 4))
+  expect_equal(cep(c(0, 0, 1, 1), rep(0.3, 4)), rep(0.5, 4))
+  expect_equal(cep(1, 0.3), 1)
 })
