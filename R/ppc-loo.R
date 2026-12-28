@@ -146,8 +146,9 @@ NULL
 #' @param pit For `ppc_loo_pit_overlay()`, `ppc_loo_pit_qq()`, and
 #'   `ppc_loo_pit_ecdf()`, an optional vector of precomputed LOO-PIT values
 #'   (length `length(y)`, values in `[0, 1]`). If supplied, `y`, `yrep`, and
-#'   `lw` / `psis_object` are ignored. If `NULL` (default), LOO-PIT values are
-#'   computed internally.
+#'   `lw` / `psis_object` are ignored, except that `ppc_loo_pit_overlay()` uses
+#'   `y`, if supplied, to warn about binary data. If `NULL` (default), LOO-PIT
+#'   values are computed internally.
 #' @param samples For `ppc_loo_pit_overlay()`, the number of data sets (each
 #'   the same size as `y`) to simulate from the standard uniform
 #'   distribution. The default is 100. The density estimate of each dataset is
@@ -202,7 +203,9 @@ ppc_loo_pit_overlay <- function(y,
 
   data <-
     ppc_loo_pit_data(
-      y = y,
+      # with 'pit', only the check for binary data below uses 'y',
+      # so do not report 'y' as ignored
+      y = if (is.null(pit)) y,
       yrep = yrep,
       lw = lw,
       psis_object = psis_object,
@@ -318,7 +321,7 @@ ppc_loo_pit_data <-
       if (boundary_correction && length(pit) < 2L) {
         abort("At least 2 PIT values are required when 'boundary_correction' is TRUE.")
       }
-      inform("'pit' specified so ignoring 'y','yrep','lw' if specified.")
+      .inform_pit_ignored(y, yrep, lw = lw, psis_object = psis_object)
     } else {
       suggested_package("rstantools")
       y <- validate_y(y)
@@ -364,7 +367,7 @@ ppc_loo_pit_qq <- function(y,
   compare <- match.arg(compare)
   if (!is.null(pit)) {
     pit <- validate_pit(pit)
-    inform("'pit' specified so ignoring 'y','yrep','lw' if specified.")
+    .inform_pit_ignored(y, yrep, lw = lw, psis_object = psis_object)
   } else {
     suggested_package("rstantools")
     y <- validate_y(y)
@@ -892,4 +895,21 @@ ppc_loo_ribbon <-
     lw <- loo::weights.importance_sampling(psis_object)
   }
   lw
+}
+
+# Inform which of the specified arguments are ignored because 'pit' is given
+.inform_pit_ignored <- function(y, yrep, lw = NULL, psis_object = NULL) {
+  ignored <- c(
+    if (!missing(y) && !is.null(y)) "y",
+    if (!missing(yrep) && !is.null(yrep)) "yrep",
+    if (!is.null(lw)) "lw",
+    if (!is.null(psis_object)) "psis_object"
+  )
+  if (length(ignored) > 0) {
+    inform(paste0(
+      "As 'pit' specified; ignoring: ",
+      paste(ignored, collapse = ", "), "."
+    ))
+  }
+  invisible(ignored)
 }

@@ -266,12 +266,15 @@ test_that("ppc_loo_pit functions work when pit specified instead of y, yrep, and
   # ppc_loo_pit_qq
   expect_message(
     p1 <- ppc_loo_pit_qq(y = y, yrep = yrep, lw = lw, pit = pits),
-    "'pit' specified so ignoring 'y','yrep','lw' if specified"
+    "As 'pit' specified; ignoring: y, yrep, lw."
   )
-  expect_message(
-    p2 <- ppc_loo_pit_qq(pit = pits)
-  )
+  msgs <- capture_messages(p2 <- ppc_loo_pit_qq(pit = pits))
+  expect_false(any(grepl("ignoring", msgs)))
   expect_equal(p1$data, p2$data)
+  expect_message(
+    ppc_loo_pit_qq(psis_object = psis1, pit = pits),
+    "As 'pit' specified; ignoring: psis_object."
+  )
 
   # ppc_loo_pit_ecdf
   expect_gg(ppc_loo_pit_ecdf(pit = rep(pits, 4)))
@@ -288,8 +291,19 @@ test_that("ppc_loo_pit functions work when pit specified instead of y, yrep, and
   expect_gg(p1 <- ppc_loo_pit_overlay(pit = pits))
   expect_message(
     ppc_loo_pit_overlay(y = y, yrep = yrep, lw = lw, pit = pits),
-    "'pit' specified so ignoring 'y','yrep','lw' if specified"
+    "As 'pit' specified; ignoring: yrep, lw."
   )
+  msgs <- capture_messages(ppc_loo_pit_overlay(pit = pits))
+  expect_false(any(grepl("ignoring", msgs)))
+  # 'y' is not ignored: it is used to check for binary data
+  y_binary <- rep_len(0:1, length(pits))
+  msgs <- capture_messages(
+    expect_warning(
+      ppc_loo_pit_overlay(y = y_binary, pit = pits),
+      "not recommended for binary data"
+    )
+  )
+  expect_false(any(grepl("ignoring", msgs)))
 })
 
 test_that("ppc_loo_intervals returns ggplot object", {
@@ -818,13 +832,17 @@ test_that("ppc_loo_pit_data returns the expected structure for both boundary mod
   set.seed(123)
   pit_vals <- runif(50)
   n_samples <- 10
-  expect_message(
+  msgs <- capture_messages(
     d_raw <- ppc_loo_pit_data(
       pit = pit_vals,
       boundary_correction = FALSE,
       samples = n_samples
-    ),
-    "pit"
+    )
+  )
+  expect_false(any(grepl("ignoring", msgs)))
+  expect_message(
+    ppc_loo_pit_data(y = pit_vals, pit = pit_vals, samples = n_samples),
+    "As 'pit' specified; ignoring: y."
   )
   expect_s3_class(d_raw, "data.frame")
   expect_named(
@@ -838,15 +856,15 @@ test_that("ppc_loo_pit_data returns the expected structure for both boundary mod
   expect_equal(y_rows$value, pit_vals)
 
   grid_len <- 128
-  expect_message(
+  msgs <- capture_messages(
     d_bc <- ppc_loo_pit_data(
       pit = pit_vals,
       boundary_correction = TRUE,
       samples = n_samples,
       grid_len = grid_len
-    ),
-    "pit"
+    )
   )
+  expect_false(any(grepl("ignoring", msgs)))
   expect_named(
     d_bc,
     c("y_id", "y_name", "rep_id", "rep_label", "is_y", "is_y_label", "value", "x")
