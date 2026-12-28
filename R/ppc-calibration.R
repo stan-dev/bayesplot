@@ -169,7 +169,9 @@ ppc_calibration_overlay_grouped <- function(
 #'     calibration curve of the model lie?". The band shows the uncertainty of
 #'     the calibration curve of the observed `y`. With `prep`, the band is a
 #'     credible band. It shows the variation of this curve across the
-#'     posterior draws of `prep`, with `y` fixed. With `yrep`, the band is a
+#'     posterior draws of `prep`, with `y` fixed. The curve of each draw is
+#'     evaluated at the posterior means of `prep`, with linear interpolation,
+#'     and is constant outside the range of the draw. With `yrep`, the band is a
 #'     bootstrap confidence band. It shows the variation across `B` bootstrap
 #'     samples of the observations. The credible band shows the posterior
 #'     uncertainty of the predicted probabilities. The bootstrap confidence
@@ -179,7 +181,8 @@ ppc_calibration_overlay_grouped <- function(
 #'     specified, where would we expect the calibration curve to fall?". The
 #'     band is a posterior predictive band. It comes from the
 #'     calibration curves of outcomes simulated from the model:
-#'     `Bernoulli(prep)` draws with `prep`, or the rows of `yrep`.
+#'     `Bernoulli(prep)` draws with `prep`, or the rows of `yrep`. With
+#'     `prep`, these curves are also evaluated at the posterior means of `prep`.
 #'     The band is near the diagonal. Compare the calibration curve of the
 #'     observed `y` to the band. The band includes the Bernoulli variation of
 #'     the outcomes and the posterior uncertainty of the predicted
@@ -632,11 +635,23 @@ interval_type) {
   ))
 }
 
+# PAV-adjusted calibration curve of `y` against `p`, interpolated at `xout`
+.calibration_curve_at <- function(y, p, xout, monotone) {
+  # with ties in `p` sorted by decreasing `y`, PAV gives them equal values
+  ord <- order(p, -y)
+  cep <- monotone(y[ord])
+  if (length(cep) == 1) {
+    return(rep(cep, length(xout)))
+  }
+  stats::approx(p[ord], cep, xout = xout, rule = 2, ties = "ordered")$y
+}
+
 .calibration_interval_data_from_prep <- function(y, prep, interval, probs, monotone) {
   S <- nrow(prep)
   n <- ncol(prep)
+  # common x values for the curves of the draws
+  value <- sort(colMeans(prep))
   m_obs <- matrix(NA_real_, nrow = S, ncol = n)
-  p_ord <- matrix(NA_real_, nrow = S, ncol = n)
   m_rep <- if (identical(interval, "consistency")) {
     matrix(NA_real_, nrow = S, ncol = n)
   } else {
@@ -644,14 +659,11 @@ interval_type) {
   }
 
   for (s in seq_len(S)) {
-    ord <- order(prep[s, ])
-    p_s <- prep[s, ord]
-    y_s <- y[ord]
-    m_obs[s, ] <- monotone(y_s)
-    p_ord[s, ] <- p_s
+    p_s <- prep[s, ]
+    m_obs[s, ] <- .calibration_curve_at(y, p_s, value, monotone)
     if (identical(interval, "consistency")) {
       y_tilde <- stats::rbinom(n, size = 1, prob = p_s)
-      m_rep[s, ] <- monotone(y_tilde)
+      m_rep[s, ] <- .calibration_curve_at(y_tilde, p_s, value, monotone)
     }
   }
 
@@ -659,7 +671,7 @@ interval_type) {
   ci <- .calibration_col_quantiles(band_source, probs)
   data.frame(
     y_id = seq_len(n),
-    value = colMeans(p_ord),
+    value = value,
     cep = colMeans(m_obs),
     lb = ci[, 1],
     ub = ci[, 2]

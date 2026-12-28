@@ -43,15 +43,19 @@ test_that("overlay, grouped: values are sorted correctly", {
 })
 
 test_that("calibration interval helper matches prep confidence algorithm", {
-  y <- c(0, 1, 0, 1)
+  # both draws order the observations as 1, 3, 2, 4 and have the PAV values
+  # 0, 0.5, 0.5, 1 at their own probabilities
+  y <- c(0, 0, 1, 1)
   prep <- rbind(
-    c(0.1, 0.8, 0.2, 0.9),
-    c(0.3, 0.7, 0.4, 0.6)
+    c(0.1, 0.3, 0.2, 0.4),
+    c(0.3, 0.7, 0.5, 0.9)
   )
 
-  m1 <- stats::isoreg(y[order(prep[1, ])])$yf
-  m2 <- stats::isoreg(y[order(prep[2, ])])$yf
-  m <- rbind(m1, m2)
+  # the curves of the draws at the posterior mean probabilities
+  m <- rbind(
+    c(0.5, 0.75, 1, 1),
+    c(0, 0.125, 0.5, 0.5)
+  )
 
   d <- bayesplot:::ppc_calibration_data(
     y = y,
@@ -61,6 +65,7 @@ test_that("calibration interval helper matches prep confidence algorithm", {
     interval = "confidence"
   )
 
+  expect_equal(d$value, c(0.2, 0.35, 0.5, 0.65))
   expect_equal(d$cep, colMeans(m))
   expect_equal(
     d$lb,
@@ -616,4 +621,28 @@ test_that("interval = 'credible' is an alias of 'confidence' for prep", {
   expect_error(
     ppc_loo_calibration(calib_y, calib_yrep, calib_lw, interval = "credible")
   )
+})
+
+test_that("prep consistency band is evaluated at the mean probabilities", {
+  # probabilities 0 and 1 make the simulated outcomes deterministic
+  y <- c(0, 1, 0, 1)
+  prep <- rbind(c(0, 0, 1, 1), c(0, 1, 1, 1))
+  d <- ppc_calibration_data(
+    y = y,
+    prep = prep,
+    type = "interval",
+    interval = "consistency"
+  )
+  expect_equal(d$value, c(0, 0.5, 1, 1))
+  expect_equal(d$lb, d$value)
+  expect_equal(d$ub, d$value)
+})
+
+test_that("tied probabilities in prep get equal calibration values", {
+  cep <- function(y, p) {
+    ppc_calibration_data(y, prep = rbind(p, p), type = "interval")$cep
+  }
+  expect_equal(cep(c(0, 1, 0, 1), c(0.2, 0.2, 0.8, 0.8)), rep(0.5, 4))
+  expect_equal(cep(c(0, 0, 1, 1), rep(0.3, 4)), rep(0.5, 4))
+  expect_equal(cep(1, 0.3), 1)
 })

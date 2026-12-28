@@ -140,7 +140,9 @@ pointwise uncertainty interval around the calibration curve:
 calibration curve of the model lie?". The band shows the uncertainty of
 the calibration curve of the observed \code{y}. With \code{prep}, the band is a
 credible band. It shows the variation of this curve across the
-posterior draws of \code{prep}, with \code{y} fixed. With \code{yrep}, the band is a
+posterior draws of \code{prep}, with \code{y} fixed. The curve of each draw is
+evaluated at the posterior means of \code{prep}, with linear interpolation,
+and is constant outside the range of the draw. With \code{yrep}, the band is a
 bootstrap confidence band. It shows the variation across \code{B} bootstrap
 samples of the observations. The credible band shows the posterior
 uncertainty of the predicted probabilities. The bootstrap confidence
@@ -150,7 +152,8 @@ diagonal.
 specified, where would we expect the calibration curve to fall?". The
 band is a posterior predictive band. It comes from the
 calibration curves of outcomes simulated from the model:
-\code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}.
+\code{Bernoulli(prep)} draws with \code{prep}, or the rows of \code{yrep}. With
+\code{prep}, these curves are also evaluated at the posterior means of \code{prep}.
 The band is near the diagonal. Compare the calibration curve of the
 observed \code{y} to the band. The band includes the Bernoulli variation of
 the outcomes and the posterior uncertainty of the predicted

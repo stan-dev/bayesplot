@@ -163,7 +163,11 @@ band. It is constructed as follows:
 1. For each posterior draw $s$, sort observations $y_i$ by posterior predictions
    $p_i^{(s)}$.
 2. Estimate for each posterior draw a CEP curve.
-3. Take pointwise quantiles of the draw-specific CEP values across all $S$
+3. Evaluate each curve at the posterior mean predictions
+   $\bar{p}_i = \frac{1}{S} \sum_{s=1}^S p_i^{(s)}$, with linear interpolation
+   between the predictions of the draw. The curve is constant outside the range
+   of these predictions.
+4. Take pointwise quantiles of the draw-specific CEP values across all $S$
    draws (e.g., 2.5% and 97.5% for `prob = 0.95`) to form the ribbon.
 
 The central step curve is the pointwise posterior mean of the draw-specific
@@ -189,7 +193,9 @@ The band is constructed as follows:
    simulate replicated outcomes
    $\tilde{y}_i^{(s)} \sim \mathrm{Bernoulli}(p_i^{(s)})$.
 2. Estimate for each replicated outcome a CEP curve.
-3. Take pointwise quantiles of the CEP values across all $S$ draws to
+3. Evaluate each curve at the posterior mean predictions $\bar{p}_i$, as
+   above.
+4. Take pointwise quantiles of the CEP values across all $S$ draws to
    form the ribbon.
 
 The central curve is still estimated from the *observed* outcomes. If the
@@ -337,8 +343,8 @@ A short description of the columns is provided in the following table:
 |---|------|
 | `group` | Group label; if `group = NULL`, all observations belong to one group. (factor or double) |
 | `y_id` | Observation index ($i = 1, \ldots, n_z$ within group $z$). (integer) |
-| `value` | Sorted predicted probabilities $p_i^{(s)}$. (double) |
-| `cep` | Conditional event probability $cep_i^{(s)}$. (double) |
+| `value` | Sorted predicted probabilities: $p_i^{(s)}$ for `type = 'overlay'`, the means over the draws $\bar{p}_i$ of `prep` or `yrep` for `type = 'interval'`. (double) |
+| `cep` | Conditional event probability: $cep_i^{(s)}$ for `type = 'overlay'`, for `type = 'interval'` the value at $\bar{p}_i$ of the mean curve of the draws (`prep`) or of the curve of the observed $y$ (`yrep`). (double) |
 | `rep_id` | `type = 'overlay'`: Posterior draw index ($s = 1, \ldots, S$). (integer) |
 | `lb` | `type = 'interval'`: Lower bound of the uncertainty interval. (double) |
 | `ub` | `type = 'interval'`: Upper bound of the uncertainty interval. (double) |
