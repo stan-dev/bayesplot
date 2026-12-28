@@ -164,7 +164,7 @@ n_draws <- 1000
 p_true <- runif(n_obs)
 calib_y <- rbinom(n_obs, 1, p_true)
 calib_prep <- matrix(
-  pmin(1, pmax(0, p_true + rnorm(n_obs * n_draws, 0, .1))), 
+  pmin(1, pmax(0, rep(p_true, each = n_draws) + rnorm(n_obs * n_draws, 0, .1))),
   nrow = n_draws, ncol = n_obs
 )
 calib_yrep <- t(apply(calib_prep, 1, rbinom, n = n_obs, size = 1))
@@ -335,12 +335,12 @@ test_that("ppc_calibration_overlay renders correctly", {
   testthat::skip_if_not_installed("vdiffr")
   skip_on_r_oldrel()
 
-  p_base <- ppc_calibration_overlay(calib_y, calib_prep)
+  p_base <- ppc_calibration_overlay(calib_y, calib_prep[1:50, ])
   vdiffr::expect_doppelganger("ppc_calibration_overlay (default)", p_base)
 
   p_custom <- ppc_calibration_overlay(
     calib_y,
-    calib_prep,
+    calib_prep[1:50, ],
     linewidth = 0.5,
     alpha = 0.3
   )
@@ -352,12 +352,12 @@ test_that("ppc_calibration_overlay_grouped renders correctly", {
   testthat::skip_if_not_installed("vdiffr")
   skip_on_r_oldrel()
 
-  p_base <- ppc_calibration_overlay_grouped(calib_y, calib_prep, calib_group)
+  p_base <- ppc_calibration_overlay_grouped(calib_y, calib_prep[1:50, ], calib_group)
   vdiffr::expect_doppelganger("ppc_calibration_overlay_grouped (default)", p_base)
 
   p_custom <- ppc_calibration_overlay_grouped(
     calib_y,
-    calib_prep,
+    calib_prep[1:50, ],
     calib_group,
     linewidth = 0.5,
     alpha = 0.3
