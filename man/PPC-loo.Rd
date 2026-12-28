@@ -142,8 +142,9 @@ with argument \code{save_psis} set to \code{TRUE}).}
 \item{pit}{For \code{ppc_loo_pit_overlay()}, \code{ppc_loo_pit_qq()}, and
 \code{ppc_loo_pit_ecdf()}, an optional vector of precomputed LOO-PIT values
 (length \code{length(y)}, values in \verb{[0, 1]}). If supplied, \code{y}, \code{yrep}, and
-\code{lw} / \code{psis_object} are ignored. If \code{NULL} (default), LOO-PIT values are
-computed internally.}
+\code{lw} / \code{psis_object} are ignored, except that \code{ppc_loo_pit_overlay()} uses
+\code{y}, if supplied, to warn about binary data. If \code{NULL} (default), LOO-PIT
+values are computed internally.}
 
 \item{samples}{For \code{ppc_loo_pit_overlay()}, the number of data sets (each
 the same size as \code{y}) to simulate from the standard uniform

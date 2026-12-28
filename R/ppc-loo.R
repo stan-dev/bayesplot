@@ -146,8 +146,9 @@ NULL
 #' @param pit For `ppc_loo_pit_overlay()`, `ppc_loo_pit_qq()`, and
 #'   `ppc_loo_pit_ecdf()`, an optional vector of precomputed LOO-PIT values
 #'   (length `length(y)`, values in `[0, 1]`). If supplied, `y`, `yrep`, and
-#'   `lw` / `psis_object` are ignored. If `NULL` (default), LOO-PIT values are
-#'   computed internally.
+#'   `lw` / `psis_object` are ignored, except that `ppc_loo_pit_overlay()` uses
+#'   `y`, if supplied, to warn about binary data. If `NULL` (default), LOO-PIT
+#'   values are computed internally.
 #' @param samples For `ppc_loo_pit_overlay()`, the number of data sets (each
 #'   the same size as `y`) to simulate from the standard uniform
 #'   distribution. The default is 100. The density estimate of each dataset is
@@ -202,7 +203,9 @@ ppc_loo_pit_overlay <- function(y,
 
   data <-
     ppc_loo_pit_data(
-      y = y,
+      # with 'pit', only the check for binary data below uses 'y',
+      # so do not report 'y' as ignored
+      y = if (is.null(pit)) y,
       yrep = yrep,
       lw = lw,
       psis_object = psis_object,

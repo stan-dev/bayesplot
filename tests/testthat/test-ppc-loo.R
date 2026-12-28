@@ -291,9 +291,18 @@ test_that("ppc_loo_pit functions work when pit specified instead of y, yrep, and
   expect_gg(p1 <- ppc_loo_pit_overlay(pit = pits))
   expect_message(
     ppc_loo_pit_overlay(y = y, yrep = yrep, lw = lw, pit = pits),
-    "As 'pit' specified; ignoring: y, yrep, lw."
+    "As 'pit' specified; ignoring: yrep, lw."
   )
   msgs <- capture_messages(ppc_loo_pit_overlay(pit = pits))
+  expect_false(any(grepl("ignoring", msgs)))
+  # 'y' is not ignored: it is used to check for binary data
+  y_binary <- rep_len(0:1, length(pits))
+  msgs <- capture_messages(
+    expect_warning(
+      ppc_loo_pit_overlay(y = y_binary, pit = pits),
+      "not recommended for binary data"
+    )
+  )
   expect_false(any(grepl("ignoring", msgs)))
 })
 
@@ -831,6 +840,10 @@ test_that("ppc_loo_pit_data returns the expected structure for both boundary mod
     )
   )
   expect_false(any(grepl("ignoring", msgs)))
+  expect_message(
+    ppc_loo_pit_data(y = pit_vals, pit = pit_vals, samples = n_samples),
+    "As 'pit' specified; ignoring: y."
+  )
   expect_s3_class(d_raw, "data.frame")
   expect_named(
     d_raw,
